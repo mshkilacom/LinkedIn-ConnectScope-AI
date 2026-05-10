@@ -1,0 +1,66 @@
+{
+  "entities": {
+    "CV": {
+      "title": "Curriculum Vitae",
+      "description": "User's CV content and metadata",
+      "type": "object",
+      "properties": {
+        "text": { "type": "string", "description": "Full text content of the CV" },
+        "userId": { "type": "string", "description": "Owner of the CV" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["text", "userId", "createdAt"]
+    },
+    "JobSearch": {
+      "title": "Job Search",
+      "description": "Store company and the identified matching jobs",
+      "type": "object",
+      "properties": {
+        "companyName": { "type": "string" },
+        "rawJobText": { "type": "string" },
+        "matchingJobs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": { "type": "string" },
+              "relevanceReason": { "type": "string" }
+            }
+          }
+        },
+        "userId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["companyName", "userId", "createdAt"]
+    },
+    "TargetProfile": {
+      "title": "Target Profile",
+      "description": "LinkedIn profiles to outreach",
+      "type": "object",
+      "properties": {
+        "searchId": { "type": "string" },
+        "role": { "type": "string", "description": "e.g., HR Manager, Department Head" },
+        "description": { "type": "string", "description": "Why this role is relevant" },
+        "suggestedMessage": { "type": "string" },
+        "status": { "type": "string", "enum": ["draft", "sent"] },
+        "userId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["searchId", "role", "userId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "cvs/{cvId}": {
+      "schema": "CV",
+      "description": "Collection of user CVs"
+    },
+    "jobSearches/{searchId}": {
+      "schema": "JobSearch",
+      "description": "Collection of job analysis sessions"
+    },
+    "targetProfiles/{profileId}": {
+      "schema": "TargetProfile",
+      "description": "Identified LinkedIn profiles for outreach"
+    }
+  }
+}

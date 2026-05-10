@@ -1,0 +1,83 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- CV Validation ---
+    function isValidCV(data) {
+      return data.keys().hasAll(['text', 'userId', 'createdAt']) &&
+             data.keys().size() == 3 &&
+             data.text is string && data.text.size() <= 100000 &&
+             data.userId == request.auth.uid &&
+             data.createdAt == request.time;
+    }
+
+    match /cvs/{cvId} {
+      allow get: if isOwner(existing().userId);
+      allow list: if isOwner(resource.data.userId);
+      allow create: if isSignedIn() && isValidId(cvId) && isValidCV(incoming());
+      allow delete: if isOwner(existing().userId);
+    }
+
+    // --- JobSearch Validation ---
+    function isValidJobSearch(data) {
+      return data.keys().hasAll(['companyName', 'rawJobText', 'userId', 'createdAt']) &&
+             data.companyName is string && data.companyName.size() <= 200 &&
+             data.rawJobText is string && data.rawJobText.size() <= 100000 &&
+             data.userId == request.auth.uid &&
+             data.createdAt == request.time;
+    }
+
+    match /jobSearches/{searchId} {
+      allow get: if isOwner(existing().userId);
+      allow list: if isOwner(resource.data.userId);
+      allow create: if isSignedIn() && isValidId(searchId) && isValidJobSearch(incoming());
+      allow update: if isOwner(existing().userId) && 
+                      incoming().diff(existing()).affectedKeys().hasOnly(['matchingJobs']) &&
+                      incoming().matchingJobs is list;
+      allow delete: if isOwner(existing().userId);
+    }
+
+    // --- TargetProfile Validation ---
+    function isValidTargetProfile(data) {
+      return data.keys().hasAll(['searchId', 'role', 'userId', 'createdAt']) &&
+             data.searchId is string &&
+             data.role is string && data.role.size() <= 200 &&
+             data.userId == request.auth.uid &&
+             data.createdAt == request.time;
+    }
+
+    match /targetProfiles/{profileId} {
+      allow get: if isOwner(existing().userId);
+      allow list: if isOwner(resource.data.userId);
+      allow create: if isSignedIn() && isValidId(profileId) && isValidTargetProfile(incoming());
+      allow update: if isOwner(existing().userId) &&
+                      incoming().diff(existing()).affectedKeys().hasOnly(['suggestedMessage', 'status']);
+      allow delete: if isOwner(existing().userId);
+    }
+  }
+}
